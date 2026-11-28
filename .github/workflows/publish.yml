@@ -5,15 +5,18 @@
 #   3. git tag v0.1.1
 #   4. git push --follow-tags
 #
-# This workflow then checks the tag against package.json, checks that the
-# manifest names this GitHub repository (npm provenance needs that), runs the
-# tests, and publishes that version to npm with provenance.
+# This workflow checks the tag against package.json, checks that the manifest
+# names this GitHub repository, runs the tests, and publishes that version to
+# npm with provenance.
 #
-# The FIRST version of a brand-new package needs a token: trusted publishing
-# only exists for packages that are already on npm. Either add a repository
-# NPM_TOKEN secret and tag 0.1.0 like any other version, or publish 0.1.0 once
-# by hand and configure the trusted publisher (this repository + publish.yml)
-# in the package settings afterwards. From then on a tag is enough.
+# Authentication is OIDC only: the package's Trusted Publisher (on npm, set to
+# this repository and this file) lets GitHub Actions mint a short-lived
+# credential. There is no token and no secret to rotate — a repository secret
+# named NPM_TOKEN is ignored on purpose, so a leftover one can never quietly
+# become the way releases go out. The first version of a brand-new package
+# cannot be published this way (trusted publishing only exists for packages
+# already on npm); it is published once by hand, and this workflow takes over
+# from the next version.
 name: publish
 
 on:
@@ -39,6 +42,13 @@ jobs:
       # Trusted publishing needs an npm that speaks OIDC (11.5.1 and later).
       - name: Use the npm that can publish with provenance
         run: npm install -g npm@latest
+      - name: No token is set, and none is needed
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -n "${NPM_TOKEN}" ]; then
+            echo "warning: a NPM_TOKEN secret is set but unused; publishing uses OIDC. Remove the secret." >&2
+          fi
       - name: The manifest names this repository
         run: |
           url="$(node -p "(() => { const p = JSON.parse(require('fs').readFileSync('package.json', 'utf8')); return (p.repository && p.repository.url) || p.repository || '' })()")"
@@ -61,47 +71,12 @@ jobs:
             exit 1
           fi
           echo "publishing $version"
-      # The templates declare no runtime dependencies. A package that adds some
-      # installs them here, before the tests:
-      # - name: Install
-      #   run: bun install --frozen-lockfile
       - name: Test
         run: bun test
-      # Without a token, a package that is not on npm yet has no trusted publisher to
-      # use, so the first version has to be published by hand (see the header).
-      # With a token the package can be created right here, so the check is skipped.
-      - name: A package that is not on npm yet needs a token
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          if [ -n "${NPM_TOKEN}" ]; then
-            echo "an NPM_TOKEN secret can create the package; skipping the npm existence check"
-            exit 0
-          fi
-          name="$(node -p "JSON.parse(require('fs').readFileSync('package.json', 'utf8')).name")"
-          if ! npm view "$name" version >/dev/null 2>&1; then
-            echo "$name is not on npm yet (or npm could not be reached), and trusted publishing only exists for packages that are." >&2
-            echo "publish the first version from your machine with an npm token:" >&2
-            echo "  npm config set //registry.npmjs.org/:_authToken \"\$NPM_TOKEN\"" >&2
-            echo "  npm publish --access public" >&2
-            echo "or add a repository NPM_TOKEN secret and tag the first version instead." >&2
-            exit 1
-          fi
-      # Two ways to authenticate: trusted publishing (OIDC), when the package names
-      # this repository and this workflow file in its trusted publishers, or a
-      # repository NPM_TOKEN secret. The secret wins when it exists, so delete it
-      # to go back to OIDC only.
+      # No token, no .npmrc: npm asks GitHub for an OIDC token and exchanges it
+      # for a publish credential that lives for this run only.
       - name: Publish
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          if [ -n "${NPM_TOKEN}" ]; then
-            printf '//registry.npmjs.org/:_authToken=%s\n' "${NPM_TOKEN}" > "${HOME}/.npmrc"
-            echo "publishing with the NPM_TOKEN secret"
-          else
-            echo "publishing with trusted publishing (OIDC)"
-          fi
-          npm publish --provenance --access public
+        run: npm publish --provenance --access public
       - name: Open the release
         env:
           GH_TOKEN: ${{ github.token }}

@@ -113,7 +113,7 @@ $env:HOME='…\sandboxes\wb\home'; $env:MAGPIE_ADDR='127.0.0.1:3511'   # 以及 
 $env:MAGPIE_SUMMARY_ZH = '在 WorkBuddy 的模型菜单里用 magpie 的模型：把模型目录写进 ~/.workbuddy/models.json，实时刷新，关掉即还原'
 ```
 
-版本号只在 `package.json` 改，tag 用 `v<version>`；`.github/workflows/publish.yml` 会核对 tag、核对 `repository`、跑 `bun test`、再用 **OIDC** 发 npm（不需要任何 secret）。trusted publisher 已在网页上配好，改它的字段（仓库 / 工作流名 / 权限）就要重新过一次安全密钥。
+版本号只在 `package.json` 改，tag 用 `v<version>`；`.github/workflows/publish.yml` 会核对 tag、核对 `repository`、跑 `bun test`、再用 **OIDC** 发 npm。工作流里**没有**任何 token 分支：就算仓库里残留一个 `NPM_TOKEN` secret，它也只会打一行告警然后被忽略。trusted publisher 已在网页上配好，改它的字段（仓库 / 工作流名 / 权限）就要重新过一次安全密钥；**换包名也要重新配**（信任是 per-package 的）。
 
 日常发版只有三步：
 
