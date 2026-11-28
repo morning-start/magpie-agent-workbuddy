@@ -91,13 +91,14 @@ magpie plugin add .
 ## 诊断
 
 ```sh
+magpie-workbuddy setup     # 目录在哪、文件在不在、上次同步什么状态
 magpie-workbuddy status    # 上一次同步做了什么（就是 ~/.workbuddy/magpie-local-status.json）
-magpie-workbuddy models    # models.json 里现在有哪些条目
+magpie-workbuddy models    # models.json 里本插件写了哪些条目
 magpie-workbuddy sync      # 立刻同步一次，不等 5 秒
 magpie-workbuddy restore   # 立即撤回本插件写的条目（卸载前用）
 ```
 
-`magpie-workbuddy` 来自包里的 `bin`。没在 PATH 上时，在插件目录里用 `node cli.mjs status`、`node cli.mjs sync`。
+`magpie-workbuddy` 来自包里的 `bin`。没在 PATH 上时，在插件目录里用 `node cli.mjs setup`、`node cli.mjs sync`。
 
 | 文件 | 位置 | 谁写 |
 | --- | --- | --- |
@@ -118,6 +119,8 @@ magpie-workbuddy restore   # 立即撤回本插件写的条目（卸载前用）
 
 ## 开发与验证
 
+仓库里的 [AGENTS.md](AGENTS.md) 记了数据流、改代码的铁律、以及 WorkBuddy 5.11.3 里核对过的字段事实（改字段前请重新核对）。[CHANGELOG.md](CHANGELOG.md) 记每个版本。
+
 ```sh
 bun test        # 26 个单元测试，不需要 magpie、WorkBuddy 或网络
 ```
@@ -133,6 +136,18 @@ magpie agents                             # 看到 WorkBuddy (Magpie)
 ```
 
 宿主日志里会打印 `[workbuddy-local] connected · N offered`，`~/.workbuddy/models.json` 里出现对应的条目；`magpie workbuddy-local default` 之后同一个文件回到 `[]`。
+
+## 发布
+
+版本号只改 `package.json`，tag 跟着它走：
+
+```sh
+git tag v0.1.1 && git push --follow-tags
+```
+
+[.github/workflows/publish.yml](.github/workflows/publish.yml) 会核对 tag 与版本、核对 `repository` 指向本仓库、跑 `bun test`，再 `npm publish --provenance`。首版在 npm 上还不存在，没有 trusted publisher 可用：二选一，给仓库加 `NPM_TOKEN` secret 照常打 tag，或本地 `npm publish --access public` 发一次。
+
+让别人找到它：把 [registry-entry.json](registry-entry.json) 那一段加进 `magpie-community/plugins` 的 `registry.json`（提 PR），或者给 GitHub 仓库打 `magpie-plugin` topic，出现在「插件 → 发现 → 非官方插件 · GitHub」。
 
 ## 许可
 

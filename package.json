@@ -1,7 +1,7 @@
 {
   "name": "magpie-agent-workbuddy",
   "version": "0.1.0",
-  "description": "在 WorkBuddy 里用 magpie 的模型：把模型目录写进 ~/.workbuddy/models.json，实时刷新，关掉即还原",
+  "description": "Use magpie's models in WorkBuddy: writes the model catalogue into ~/.workbuddy/models.json, keeps it fresh, and puts it back when switched off",
   "type": "module",
   "main": "./index.mjs",
   "files": [
@@ -10,6 +10,8 @@
     "cli.mjs",
     "src",
     "README.md",
+    "CHANGELOG.md",
+    "registry-entry.json",
     "LICENSE"
   ],
   "bin": {
