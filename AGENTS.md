@@ -50,10 +50,31 @@ magpie 的 Agent 插件机制
 - magpie 0.1.4987 起**自带**一行 WorkBuddy（id `workbuddy`，配置同一个 `models.json`，写 `vendor: "magpie"`、`url: <v1>/chat/completions`、`contextWindow`）。所以本插件是「同一件事的另一套条目格式 + 独立台账」，README 写了怎么二选一。
 - 开关这一行在 CLI 上是 `magpie workbuddy-local provider magpie`；关掉是 `magpie workbuddy-local default`。没有模型选择器，所以 `magpie workbuddy-local <模型>` 什么也不做（只会打印 provider 未变）。
 
+## magpie 的契约对照（改字段或加行为前先过一遍）
+
+magpie 对 Agent 插件的约束来自它的文档（<https://usemagpie.ai/docs/plugins#agents>）。逐条对应到这里：
+
+| 契约 | 这里的做法 |
+|---|---|
+| 描述符跑在 moejs：单文件、只能 import 包内、**没有**定时器 / fetch / Node API | `workbuddy.agent.js` 只有常量、`agent`、`connect`，一个 import 都没有 |
+| 不写 `model` 键 = 开关行、没有模型选择器，且**必须**有 `connect` | 没写 `model`；`connect({gateway, models})` 返回网关地址、这个 agent 的 key、整份目录 |
+| `id` 不能占用 magpie 自带的 agent（`workbuddy` 已被占用） | 用 `workbuddy-local` |
+| Agent 的配置文件由 magpie 写、由 magpie 还原 | `config` 指向 magpie 自己的 `~/.workbuddy/magpie-local.json`，本插件**从不写它** |
+| 需要定时器 / Node API 的部分放包的 Bun 主模块 | `index.mjs`（默认导出、`globalThis` 幂等）+ `src/*`，5 秒一次 |
+| `library.mcp` 必须配 `mcpFormat`，否则插件不加载 | `mcp: ~/.workbuddy/mcp.json` + `mcpFormat: 'claude'` + `skills: ~/.workbuddy/skills` |
+| 插件加载失败要在行里说明原因 | `startSync` 第一次 tick 在 try/catch 里；目录不可写只写日志，不会让加载失败（有测试） |
+| 别人的内容不许覆盖 | 只写台账里的 id；写 `models.json` 前重新核对 mtime + size，规划期间被改过就放弃这一轮 |
+| `files` 只发加载需要的，测试不发 | 清单里没有 `test/`、`AGENTS.md`；CI 会解包检查入口都在 |
+| 每个改动都要过的门禁 | `bun test`、`magpie_plugin_check --load`、`release.mjs`、沙箱 `plugin add` + 开关 |
+
+**状态文件放哪**：`models.json` 是 WorkBuddy 的，只往里放模型条目；`magpie-local.json`（连接）由 magpie 管；台账 `magpie-local-managed.json` 和状态 `magpie-local-status.json` 也放在 `~/.workbuddy/`，用 `magpie-local-` 前缀跟工作区里的两个文件区分——WorkBuddy 只读 `models.json`，其余不碰。这样所有路径都落在 `dir` 探测到的同一个目录里，代价是第三方应用目录里多了两个自己命名的 JSON。
+
+**改中文文档别用 PowerShell 的 `Get-Content`/`Set-Content`**：PS 5.1 按 ANSI 读 UTF-8，写回就成双重编码（CHANGELOG 0.1.0 那段就是这么坏的，0.1.2 才修回来）。用编辑器、`node -e` 或 `edit` 工具。
+
 ## 改完必须跑的
 
 ```sh
-bun test                                   # 26 个测试；plan.mjs 的每条规则都有用例
+bun test                                   # 29 个测试；plan.mjs 的每条规则都有用例
 node ..\dsh-magpie-creator\scripts\release.mjs .   # 检查 + registry 条目 + 发布步骤
 ```
 
@@ -82,7 +103,7 @@ $env:HOME='…\sandboxes\wb\home'; $env:MAGPIE_ADDR='127.0.0.1:3511'   # 以及 
 - **Trusted Publisher 已配**：GitHub Actions / `morning-start/magpie-agent-workbuddy` / 工作流 `publish.yml` / 勾 Allow npm publish（dist-tag 没勾）。仓库里的 `NPM_TOKEN` secret **已删除**，publish.yml 现在恒走 OIDC。
 - 改信任要 2FA：CLI 的 `npm trust` 用普通 token 会被拒（`Granular access tokens that bypass two-factor authentication may not perform this action`），要网页登录会话或网页 UI + 安全密钥。**CLI 注入的点击不算真实用户激活**，WebAuthn 那一下必须真人点。
 - 验版本别只信本机 `npm view`：这台机器的 npm 走镜像/缓存，0.1.1 已上线时本地仍显示 0.1.0。用 registry 直查：`https://registry.npmjs.org/<包>/<版本>`（浏览器 `page.fetch` 或 `curl` 到 registry 的 JSON）。
-- 三种安装都核验过：npm 包（沙箱 `plugin add npm:magpie-agent-workbuddy` → 加载 → 开开关同步出 3 条）、`github:…`、`npm pack` 产物解包安装。
+- 三种安装都核验过：npm 包（沙箱 `plugin add npm:<包名>` → 加载 → 开开关同步出 3 条）、`github:…`、`npm pack` 产物解包安装。
 
 ## 发布
 
@@ -104,7 +125,7 @@ git tag vx.y.z && git push origin vx.y.z
 # 3. 对账（别信本机 npm view 的缓存，直接查 registry）
 ```
 
-`npm view` 在本机可能滞后；以 `https://registry.npmjs.org/magpie-agent-workbuddy/<版本>` 的 JSON 为准，看 `dist-tags.latest`、`_npmUser`（应为 `GitHub Actions`）和 `dist.attestations`（应存在）。
+`npm view` 在本机可能滞后；以 `https://registry.npmjs.org/@morning-start%2Fagent-workbuddy/<版本>` 的 JSON 为准，看 `dist-tags.latest`、`_npmUser`（应为 `GitHub Actions`）和 `dist.attestations`（应存在）。
 
 ## 不要做
 

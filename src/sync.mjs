@@ -52,11 +52,11 @@ export function syncOnce({ home, paths = workbuddyPaths(home), now = new Date() 
   // JSON at all, is read as far as it can be; the write always leaves the array
   // WorkBuddy's own writer makes.
   const changed = doc.wrapped === true || fingerprint(plan.entries) !== fingerprint(doc.list)
-
-  if (changed) {
-    writeJson(paths.models, plan.entries)
-  }
-  if (changed || fingerprint(plan.ledger) !== fingerprint(ledger)) {
+  // WorkBuddy may have written the file while this sync was being planned: then
+  // nothing is written and the ledger is left as it was, so the next tick plans
+  // again against the file WorkBuddy just made.
+  const applied = changed ? applyPlan({ paths, doc, plan }) : true
+  if (applied && (changed || fingerprint(plan.ledger) !== fingerprint(ledger))) {
     writeJson(paths.ledger, plan.ledger)
   }
 
@@ -66,13 +66,31 @@ export function syncOnce({ home, paths = workbuddyPaths(home), now = new Date() 
     baseURL,
     offered: desired.length,
     entries: plan.entries.length,
-    written: changed,
+    written: changed && applied,
+    busy: !applied,
     added: plan.added,
     updated: plan.updated,
     removed: plan.removed,
     skipped: plan.skipped,
     kept: plan.kept,
   })
+}
+
+/**
+ * Write the planned entries, unless models.json changed since it was read.
+ * Returns whether the file was written.
+ */
+export function applyPlan({ paths, doc, plan }) {
+  if (doc.stamp !== stampOf(paths.models)) return false
+  if (doc.wrapped === true || fingerprint(plan.entries) !== fingerprint(doc.list)) {
+    writeJson(paths.models, plan.entries)
+  }
+  return true
+}
+
+/** models.json as it is now, with the stamp applyPlan compares against. */
+export function inspectModels(paths) {
+  return readModels(paths.models)
 }
 
 /**
@@ -85,17 +103,29 @@ export function restoreOnce({ home, paths = workbuddyPaths(home), now = new Date
   if (doc.error) return { state: STATE.unreadable, error: doc.error }
   const ledger = readJson(paths.ledger).value
   const plan = planSync({ desired: [], existing: doc.list, ledger, baseURL: '' })
-  if (fingerprint(plan.entries) !== fingerprint(doc.list)) {
-    writeJson(paths.models, plan.entries)
+  const changed = doc.wrapped === true || fingerprint(plan.entries) !== fingerprint(doc.list)
+  const applied = changed ? applyPlan({ paths, doc, plan }) : true
+  if (!applied) {
+    return writeStatus(paths, {
+      at: now.toISOString(),
+      state: STATE.disconnected,
+      baseURL: '',
+      offered: 0,
+      written: false,
+      busy: true,
+      error: `${path.basename(paths.models)} changed while restoring; run restore again`,
+    })
   }
-  writeJson(paths.ledger, plan.ledger)
+  if (changed || fingerprint(plan.ledger) !== fingerprint(ledger)) {
+    writeJson(paths.ledger, plan.ledger)
+  }
   return writeStatus(paths, {
     at: now.toISOString(),
     state: STATE.disconnected,
     baseURL: '',
     offered: 0,
     entries: plan.entries.length,
-    written: true,
+    written: changed,
     added: [],
     updated: [],
     removed: plan.removed,
@@ -165,13 +195,27 @@ function readJson(file) {
 // models.json is an array of entries. WorkBuddy also accepts {"models": [...]},
 // so one is read without losing its entries, but a write always makes it the
 // array again. A file that does not parse is reported, never overwritten.
+// stamp is what applyPlan re-checks just before writing.
 function readModels(file) {
   const read = readJson(file)
   if (read.error) return { list: [], error: `${path.basename(file)} is not valid JSON` }
-  if (read.missing || read.value == null) return { list: [], missing: true }
-  if (Array.isArray(read.value)) return { list: read.value.filter(isEntry) }
-  if (Array.isArray(read.value.models)) return { list: read.value.models.filter(isEntry), wrapped: true }
+  if (read.missing || read.value == null) return { list: [], missing: true, stamp: stampOf(file) }
+  if (Array.isArray(read.value)) return { list: read.value.filter(isEntry), stamp: stampOf(file) }
+  if (Array.isArray(read.value.models)) {
+    return { list: read.value.models.filter(isEntry), wrapped: true, stamp: stampOf(file) }
+  }
   return { list: [], error: `${path.basename(file)} is neither a list nor {"models": [...]}` }
+}
+
+// Modification time and size are enough to notice WorkBuddy writing the file
+// while this sync was planning; content hashing would read it twice for nothing.
+function stampOf(file) {
+  try {
+    const stat = fs.statSync(file)
+    return `${stat.mtimeMs}:${stat.size}`
+  } catch {
+    return 'missing'
+  }
 }
 
 function writeJson(file, value) {

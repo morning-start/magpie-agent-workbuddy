@@ -28,7 +28,7 @@ jobs:
       - name: The tarball has everything magpie loads
         run: |
           npm pack --silent >/dev/null
-          tar -tzf magpie-agent-workbuddy-*.tgz > files.txt
+          tar -tzf ./*.tgz > files.txt
           for want in \
             package/workbuddy.agent.js \
             package/index.mjs \

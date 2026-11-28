@@ -1,6 +1,6 @@
 {
-  "name": "magpie-agent-workbuddy",
-  "version": "0.1.1",
+  "name": "@morning-start/agent-workbuddy",
+  "version": "0.2.0",
   "description": "Use magpie's models in WorkBuddy: writes the model catalogue into ~/.workbuddy/models.json, keeps it fresh, and puts it back when switched off",
   "type": "module",
   "main": "./index.mjs",

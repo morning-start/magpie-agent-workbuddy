@@ -4,7 +4,9 @@ import { expect, test } from 'bun:test'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { restoreOnce, syncOnce, workbuddyPaths } from '../src/sync.mjs'
+import { applyPlan, inspectModels, restoreOnce, startSync, syncOnce, workbuddyPaths } from '../src/sync.mjs'
+import { buildEntry } from '../src/entry.mjs'
+import { planSync } from '../src/plan.mjs'
 
 const GATEWAY = 'http://127.0.0.1:3425/v1'
 const KEY = 'magpie-workbuddy'
@@ -172,6 +174,42 @@ test('a byte order mark is not a broken file', () => {
   const status = syncOnce({ paths })
   expect(status.state).toBe('connected')
   expect(readModels(paths).map(entry => entry.id)).toEqual(['deepseek/deepseek-chat', 'group/fast'])
+})
+
+// --- constraints of the host and of WorkBuddy's own file -------------------
+
+test('a write WorkBuddy made while a sync was planning is never clobbered', () => {
+  const { paths } = tempHome()
+  connect(paths, catalogue)
+  syncOnce({ paths })
+  // What a running sync would have planned against…
+  const doc = inspectModels(paths)
+  // …and what WorkBuddy writes in the meantime.
+  const typedInTheApp = [{ id: 'workbuddy/typed-in-the-app', name: 'Typed in WorkBuddy', vendor: 'Custom' }]
+  fs.writeFileSync(paths.models, JSON.stringify(typedInTheApp, null, 2) + '\n')
+  const plan = planSync({ desired: [buildEntry(catalogue[0], { v1: GATEWAY, key: KEY })], existing: doc.list, ledger: null })
+
+  expect(applyPlan({ paths, doc, plan })).toBe(false)
+  expect(JSON.parse(fs.readFileSync(paths.models, 'utf8'))).toEqual(typedInTheApp)
+})
+
+test('applyPlan writes when models.json still holds what was read', () => {
+  const { paths } = tempHome()
+  fs.writeFileSync(paths.models, '[]')
+  const doc = inspectModels(paths)
+  const plan = planSync({ desired: [buildEntry(catalogue[0], { v1: GATEWAY, key: KEY })], existing: doc.list, ledger: null })
+  expect(applyPlan({ paths, doc, plan })).toBe(true)
+  expect(readModels(paths).map(entry => entry.id)).toEqual(['deepseek/deepseek-chat'])
+})
+
+test('a data folder that cannot be written never breaks the plugin load', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'magpie-workbuddy-'))
+  fs.writeFileSync(path.join(home, '.workbuddy'), 'not a folder')
+  const logs = []
+  const sync = startSync({ home, intervalMs: 60000, log: message => logs.push(message) })
+  expect(() => sync.tick()).not.toThrow()
+  expect(logs.length).toBeGreaterThan(0)
+  sync.stop()
 })
 
 test('a home with no WorkBuddy folder gets one, with the connection from magpie', () => {
