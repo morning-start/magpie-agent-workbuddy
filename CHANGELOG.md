@@ -1,13 +1,6 @@
-# Changelog
+﻿# Changelog
 
-## 0.1.0
+## 0.1.0 — 2026-11-28
 
-第一个版本。
-
-- magpie 的 Agents 页新增 **WorkBuddy (Magpie)** 一行：打开即把 magpie 提供的模型与路由组写进 `~/.workbuddy/models.json`，关掉即撤回。
-- 条目按 WorkBuddy 5.11.3 自己的字段规则生成：`vendor: "Custom"`、网关 `/v1` 地址 + `useCustomProtocol: false`、`supportsToolCall/Images/Reasoning`、`reasoning.supportedEfforts`（`none` 折成 `canDisableThinking`）、`maxInputTokens/maxOutputTokens`。
-- 台账 `~/.workbuddy/magpie-local-managed.json`：只改自己写过的条目；magpie 自带 WorkBuddy 行写的、用户手写的一律跳过；在 WorkBuddy 里手改过的条目保留用户的版本并放弃所有权。
-- 每 5 秒同步一次；模型或网关密钥变化即时更新；`models.json` 永远写成条目数组（读到 `{"models": […]}` 这种外壳时先把条目读进来，写回时规整成数组）；解析失败只报状态、不覆盖（容忍 UTF-8 BOM）。
-- Library 接入：MCP 服务器写进 `~/.workbuddy/mcp.json`（claude 格式），技能进 `~/.workbuddy/skills`。
-- `magpie-workbuddy setup|status|models|sync|restore` 命令。
-- 26 个单元测试，含临时 home 的端到端同步；在隔离的 magpie 沙箱里验证过打开、同步、关掉的完整回路。
+绗竴涓増鏈€?
+- magpie 鐨?Agents 椤垫柊澧?**WorkBuddy (Magpie)** 涓€琛岋細鎵撳紑鍗虫妸 magpie 鎻愪緵鐨勬ā鍨嬩笌璺敱缁勫啓杩?`~/.workbuddy/models.json`锛屽叧鎺夊嵆鎾ゅ洖銆?- 鏉＄洰鎸?WorkBuddy 5.11.3 鑷繁鐨勫瓧娈佃鍒欑敓鎴愶細`vendor: "Custom"`銆佺綉鍏?`/v1` 鍦板潃 + `useCustomProtocol: false`銆乣supportsToolCall/Images/Reasoning`銆乣reasoning.supportedEfforts`锛坄none` 鎶樻垚 `canDisableThinking`锛夈€乣maxInputTokens/maxOutputTokens`銆?- 鍙拌处 `~/.workbuddy/magpie-local-managed.json`锛氬彧鏀硅嚜宸卞啓杩囩殑鏉＄洰锛沵agpie 鑷甫 WorkBuddy 琛屽啓鐨勩€佺敤鎴锋墜鍐欑殑涓€寰嬭烦杩囷紱鍦?WorkBuddy 閲屾墜鏀硅繃鐨勬潯鐩繚鐣欑敤鎴风殑鐗堟湰骞舵斁寮冩墍鏈夋潈銆?- 姣?5 绉掑悓姝ヤ竴娆★紱妯″瀷鎴栫綉鍏冲瘑閽ュ彉鍖栧嵆鏃舵洿鏂帮紱`models.json` 姘歌繙鍐欐垚鏉＄洰鏁扮粍锛堣鍒?`{"models": [鈥}` 杩欑澶栧３鏃跺厛鎶婃潯鐩杩涙潵锛屽啓鍥炴椂瑙勬暣鎴愭暟缁勶級锛涜В鏋愬け璐ュ彧鎶ョ姸鎬併€佷笉瑕嗙洊锛堝蹇?UTF-8 BOM锛夈€?- Library 鎺ュ叆锛歁CP 鏈嶅姟鍣ㄥ啓杩?`~/.workbuddy/mcp.json`锛坈laude 鏍煎紡锛夛紝鎶€鑳借繘 `~/.workbuddy/skills`銆?- `magpie-workbuddy setup|status|models|sync|restore` 鍛戒护銆?- 26 涓崟鍏冩祴璇曪紝鍚复鏃?home 鐨勭鍒扮鍚屾锛涘湪闅旂鐨?magpie 娌欑閲岄獙璇佽繃鎵撳紑銆佸悓姝ャ€佸叧鎺夌殑瀹屾暣鍥炶矾銆

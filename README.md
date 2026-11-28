@@ -1,5 +1,9 @@
 # Magpie Agent for WorkBuddy
 
+[![npm](https://img.shields.io/npm/v/magpie-agent-workbuddy)](https://www.npmjs.com/package/magpie-agent-workbuddy)
+[![license](https://img.shields.io/npm/l/magpie-agent-workbuddy)](LICENSE)
+[![magpie-plugin](https://img.shields.io/badge/topic-magpie--plugin-3ddc97)](https://github.com/topics/magpie-plugin)
+
 在 WorkBuddy（腾讯 WorkBuddy 桌面端）的模型菜单里用 [magpie](https://usemagpie.ai) 配置的模型和路由组。插件在 magpie 的 Agents 页新增一行 **WorkBuddy (Magpie)**，打开它，magpie 的模型目录就写进 `~/.workbuddy/models.json`；关掉它，写进去的条目原样撤回。
 
 WorkBuddy 直接调用 magpie 的网关，所以没有本地代理、没有第二个端口，也不需要在 WorkBuddy 里手工填地址。
