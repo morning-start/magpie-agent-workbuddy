@@ -1,4 +1,11 @@
-﻿# Changelog
+# Changelog
+
+## 0.1.1 — 2026-11-28
+
+- `bin` 写成 npm 自己会规整成的形式（`cli.mjs`，不再带 `./`），发布时不再有 auto-correct 警告。
+- README 的安装说明换成 `npm:` 前缀，并说明为什么（magpie 会先读社区插件列表，读不到就直接失败）。
+- 发布改走 npm **Trusted Publisher（OIDC）**：仓库不再保存 `NPM_TOKEN`，版本照旧带 provenance。
+- 内容与 0.1.0 相同，没有行为变化。
 
 ## 0.1.0 — 2026-11-28
 

@@ -1,6 +1,6 @@
 {
   "name": "magpie-agent-workbuddy",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Use magpie's models in WorkBuddy: writes the model catalogue into ~/.workbuddy/models.json, keeps it fresh, and puts it back when switched off",
   "type": "module",
   "main": "./index.mjs",
@@ -15,7 +15,7 @@
     "LICENSE"
   ],
   "bin": {
-    "magpie-workbuddy": "./cli.mjs"
+    "magpie-workbuddy": "cli.mjs"
   },
   "scripts": {
     "test": "bun test"
