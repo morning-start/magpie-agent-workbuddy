@@ -97,6 +97,8 @@ magpie-workbuddy sync      # 立刻同步一次，不等 5 秒
 magpie-workbuddy restore   # 立即撤回本插件写的条目（卸载前用）
 ```
 
+`magpie-workbuddy` 来自包里的 `bin`。没在 PATH 上时，在插件目录里用 `node cli.mjs status`、`node cli.mjs sync`。
+
 | 文件 | 位置 | 谁写 |
 | --- | --- | --- |
 | 连接信息 | `~/.workbuddy/magpie-local.json` | magpie（`connect()`） |

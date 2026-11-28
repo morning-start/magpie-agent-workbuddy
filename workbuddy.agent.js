@@ -8,8 +8,9 @@
 // owns (~/.workbuddy/magpie-local.json). The package's Bun module (index.mjs)
 // then mirrors that catalogue into WorkBuddy's own ~/.workbuddy/models.json —
 // WorkBuddy's file stays the app's, this plugin only writes entries it made.
+
 // A mark for the row: rounded square, a W, a green dot.
-const ICON = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHJlY3Qgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiByeD0iNS41IiBmaWxsPSIjMEYxMTE1Ii8+PHBhdGggZD0iTTQuNiA3LjFoMi4zNWwxLjYyIDYuMiAxLjktNi4yaDIuMDZsMS45IDYuMiAxLjYyLTYuMmgyLjM1bC0yLjcyIDkuOGgtMi4yTDEyIDEwLjlsLTEuODYgNkg3Ljk0eiIgZmlsbD0iI0Y1RjdGQSIvPjxjaXJjbGUgY3g9IjE3LjYiIGN5PSIxNS45IiByPSIxLjM1IiBmaWxsPSIjM0REQzk3Ii8+PC9zdmc+"
+const ICON = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHJlY3Qgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiByeD0iNS41IiBmaWxsPSIjMEYxMTE1Ii8+PHBhdGggZD0iTTQuNiA3LjFoMi4zNWwxLjYyIDYuMiAxLjktNi4yaDIuMDZsMS45IDYuMiAxLjYyLTYuMmgyLjM1bC0yLjcyIDkuOGgtMi4yTDEyIDEwLjlsLTEuODYgNkg3Ljk0eiIgZmlsbD0iI0Y1RjdGQSIvPjxjaXJjbGUgY3g9IjE3LjYiIGN5PSIxNS45IiByPSIxLjM1IiBmaWxsPSIjM0REQzk3Ii8+PC9zdmc+'
 
 export const agent = {
   // Lower-case letters, digits, . _ and -. magpie's own agent is `workbuddy`;
