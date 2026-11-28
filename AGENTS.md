@@ -68,6 +68,19 @@ node ..\dsh-magpie-creator\scripts\sandbox.mjs list wb      # 宿主日志应出
 
 沙箱里 `~/.workbuddy/models.json` 是临时 home 里的，可以随便清。
 
+装 git / npm 规格**不要**用 `sandbox.mjs install`：它把任何带 `/` 的参数当成本机路径解析。直接带沙箱环境变量调 magpie：
+
+```sh
+$env:HOME='…\sandboxes\wb\home'; $env:MAGPIE_ADDR='127.0.0.1:3511'   # 以及 USERPROFILE / XDG_*
+& 'C:\APP\agent\magpie\magpie.com' plugin add "github:owner/repo"
+```
+
+## 已发布的渠道（2026-11-28）
+
+- 仓库：<https://github.com/morning-start/magpie-agent-workbuddy>，public，topic `magpie-plugin`，description 与 package.json 一致；
+- 已核验的两种安装：`magpie plugin add github:morning-start/magpie-agent-workbuddy`（沙箱里装过、加载过），以及 `npm pack` 产物解包后安装（沙箱里打开开关同步出 3 条条目）；
+- npm 首版还没发（需要 `NPM_TOKEN`；trusted publishing 只对已存在的包有效）。
+
 ## 发布
 
 `magpie_registry_entry` 生成的那一段就是 [registry-entry.json](registry-entry.json)；`summary.zh` 不在 package.json 里，所以跑 `release.mjs` 时用环境变量补上：
