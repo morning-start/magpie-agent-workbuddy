@@ -48,10 +48,13 @@ export function syncOnce({ home, paths = workbuddyPaths(home), now = new Date() 
 
   const ledger = readJson(paths.ledger).value
   const plan = planSync({ desired, existing: doc.list, ledger, baseURL })
-  const changed = fingerprint(plan.entries) !== fingerprint(doc.list)
+  // models.json is an array. A file that is {"models": […]}, or one that is not
+  // JSON at all, is read as far as it can be; the write always leaves the array
+  // WorkBuddy's own writer makes.
+  const changed = doc.wrapped === true || fingerprint(plan.entries) !== fingerprint(doc.list)
 
   if (changed) {
-    writeJson(paths.models, doc.wrap ? { ...doc.wrap, models: plan.entries } : plan.entries)
+    writeJson(paths.models, plan.entries)
   }
   if (changed || fingerprint(plan.ledger) !== fingerprint(ledger)) {
     writeJson(paths.ledger, plan.ledger)
@@ -83,7 +86,7 @@ export function restoreOnce({ home, paths = workbuddyPaths(home), now = new Date
   const ledger = readJson(paths.ledger).value
   const plan = planSync({ desired: [], existing: doc.list, ledger, baseURL: '' })
   if (fingerprint(plan.entries) !== fingerprint(doc.list)) {
-    writeJson(paths.models, doc.wrap ? { ...doc.wrap, models: plan.entries } : plan.entries)
+    writeJson(paths.models, plan.entries)
   }
   writeJson(paths.ledger, plan.ledger)
   return writeStatus(paths, {
@@ -159,14 +162,15 @@ function readJson(file) {
   }
 }
 
-// WorkBuddy reads either a bare array or { models: [...] }, and keeps whichever
-// the user has. A file that does not parse is reported, never overwritten.
+// models.json is an array of entries. WorkBuddy also accepts {"models": [...]},
+// so one is read without losing its entries, but a write always makes it the
+// array again. A file that does not parse is reported, never overwritten.
 function readModels(file) {
   const read = readJson(file)
   if (read.error) return { list: [], error: `${path.basename(file)} is not valid JSON` }
   if (read.missing || read.value == null) return { list: [], missing: true }
   if (Array.isArray(read.value)) return { list: read.value.filter(isEntry) }
-  if (Array.isArray(read.value.models)) return { list: read.value.models.filter(isEntry), wrap: read.value }
+  if (Array.isArray(read.value.models)) return { list: read.value.models.filter(isEntry), wrapped: true }
   return { list: [], error: `${path.basename(file)} is neither a list nor {"models": [...]}` }
 }
 

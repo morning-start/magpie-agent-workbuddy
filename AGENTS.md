@@ -39,7 +39,7 @@ magpie 的 Agent 插件机制
 
 来源：`C:\APP\agent\WorkBuddy\resources\app.asar`（`node .tools/asar-scan.cjs` 那种做法已经不在了，用 `fs.readFileSync(asar,'latin1')` + `indexOf` 现扫）。
 
-- 模型文件是 `~/.workbuddy/models.json`，接受**裸数组**或 `{"models": [...]}`；条目必须有 `id`（`DesktopModelsRepo.readModelsFile`）。
+- 模型文件是 `~/.workbuddy/models.json`，是**一个条目数组**（`DesktopModelsRepo.readModelsFile` 也容忍 `{"models": [...]}`，那只是兼容读）。条目必须有 `id`。本插件**只写裸数组**；读到外壳时把里面的条目接着用，写回时变成数组。
 - 校验规则 `isValidLocalCustomModel`：`name/vendor/url/apiKey` 字符串；`maxInputTokens/maxOutputTokens/temperature` 数字；`supportsToolCall/supportsImages/supportsReasoning/onlyReasoning/useCustomProtocol` 布尔；`reasoning` 对象。**不认识的字段不会被拒**，但别指望它被用上。
 - 请求地址：`resolveChatCompletionsUrl` → `useCustomProtocol ? url : normalize(url)`，`normalize` 保证以 `/chat/completions` 结尾。所以 `url: "<网关>/v1"` + `useCustomProtocol: false` 就是对的。
 - `apiKey` 对 loopback 地址不是必需的（`isLoopbackModelEndpoint`），但仍然写 magpie 的 key，用量才记到这个 agent 名下。

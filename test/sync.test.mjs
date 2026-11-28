@@ -42,6 +42,7 @@ test('a connected row puts magpie’s catalogue in WorkBuddy’s models.json', (
   expect(status.added.sort()).toEqual(['deepseek/deepseek-chat', 'group/fast'])
 
   const models = readModels(paths)
+  expect(Array.isArray(models)).toBe(true)
   // The user's own entry stays, in place, and ours follow.
   expect(models.map(entry => entry.id)).toEqual(['mine/own', 'deepseek/deepseek-chat', 'group/fast'])
   expect(models[1]).toMatchObject({
@@ -116,14 +117,15 @@ test('a models.json that does not parse is reported, never overwritten', () => {
   expect(fs.readFileSync(paths.models, 'utf8')).toBe('{"models": [ broken')
 })
 
-test('{"models": […]} keeps its shape and its other keys', () => {
+test('models.json is an array, also after reading a {"models": […]} file', () => {
   const { paths } = tempHome()
   fs.writeFileSync(paths.models, JSON.stringify({ version: 2, models: [{ id: 'mine/own', name: 'Mine' }] }))
   connect(paths, catalogue)
   syncOnce({ paths })
   const doc = JSON.parse(fs.readFileSync(paths.models, 'utf8'))
-  expect(doc.version).toBe(2)
-  expect(doc.models.map(entry => entry.id)).toEqual(['mine/own', 'deepseek/deepseek-chat', 'group/fast'])
+  expect(Array.isArray(doc)).toBe(true)
+  // The entries in the wrapped file are kept; the wrapper is not.
+  expect(doc.map(entry => entry.id)).toEqual(['mine/own', 'deepseek/deepseek-chat', 'group/fast'])
 })
 
 test('an entry edited in WorkBuddy keeps the edit and is no longer claimed', () => {
