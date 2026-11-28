@@ -23,10 +23,19 @@ WorkBuddy 直接调用 magpie 的网关，所以没有本地代理、没有第�
 先在 magpie 里配好至少一个供应商（模型列表不是空的），再安装：
 
 ```sh
-magpie plugin add "github:morning-start/magpie-agent-workbuddy"
+magpie plugin add npm:magpie-agent-workbuddy      # npm 上的最新版
+magpie plugin add npm:magpie-agent-workbuddy@0.1.0  # 钉住某个版本
 ```
 
-或者在本仓库目录里：
+`npm:` 前缀让 magpie 直接去 npm 装，不先查社区插件列表 —— 网络读不到 `raw.githubusercontent.com` 时（国内常见），不带前缀的 `magpie plugin add magpie-agent-workbuddy` 会失败，加前缀就好。
+
+从源码装（永远跟 `main` 最新）：
+
+```sh
+magpie plugin add github:morning-start/magpie-agent-workbuddy
+```
+
+在本仓库目录里开发时：
 
 ```sh
 magpie plugin add .

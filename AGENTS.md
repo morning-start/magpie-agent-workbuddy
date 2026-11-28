@@ -77,9 +77,11 @@ $env:HOME='…\sandboxes\wb\home'; $env:MAGPIE_ADDR='127.0.0.1:3511'   # 以及 
 
 ## 已发布的渠道（2026-11-28）
 
-- 仓库：<https://github.com/morning-start/magpie-agent-workbuddy>，public，topic `magpie-plugin`，description 与 package.json 一致；
-- 已核验的两种安装：`magpie plugin add github:morning-start/magpie-agent-workbuddy`（沙箱里装过、加载过），以及 `npm pack` 产物解包后安装（沙箱里打开开关同步出 3 条条目）；
-- npm 首版还没发（需要 `NPM_TOKEN`；trusted publishing 只对已存在的包有效）。
+- npm：`magpie-agent-workbuddy@0.1.0`（latest），带 provenance；安装用 `magpie plugin add npm:magpie-agent-workbuddy`（`npm:` 前缀跳过社区列表查询，国内网络不带前缀会失败）；
+- 仓库：<https://github.com/morning-start/magpie-agent-workbuddy>，public，topic `magpie-plugin`，GitHub Release `v0.1.0`；
+- 三种安装都核验过：npm 包（沙箱里 `plugin add npm:magpie-agent-workbuddy` → 加载 → 开开关同步出 3 条）、`github:…`（装过、加载过）、`npm pack` 产物解包安装；
+- 首发时 `npm view` 会短暂看到 `0.0.0-stage` 占位版本（npm 11.19 的暂存发布占位，几分钟后真版本落地），别当成发错包；
+- 仓库现在就是 0.1.0 发布时的内容：改完文档不要为了对齐去重发版本，下一个版本自然带上。
 
 ## 发布
 
