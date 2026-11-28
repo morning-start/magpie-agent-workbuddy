@@ -77,11 +77,12 @@ $env:HOME='…\sandboxes\wb\home'; $env:MAGPIE_ADDR='127.0.0.1:3511'   # 以及 
 
 ## 已发布的渠道（2026-11-28）
 
-- npm：`magpie-agent-workbuddy@0.1.0`（latest），带 provenance；安装用 `magpie plugin add npm:magpie-agent-workbuddy`（`npm:` 前缀跳过社区列表查询，国内网络不带前缀会失败）；
-- 仓库：<https://github.com/morning-start/magpie-agent-workbuddy>，public，topic `magpie-plugin`，GitHub Release `v0.1.0`；
-- 三种安装都核验过：npm 包（沙箱里 `plugin add npm:magpie-agent-workbuddy` → 加载 → 开开关同步出 3 条）、`github:…`（装过、加载过）、`npm pack` 产物解包安装；
-- 首发时 `npm view` 会短暂看到 `0.0.0-stage` 占位版本（npm 11.19 的暂存发布占位，几分钟后真版本落地），别当成发错包；
-- 仓库现在就是 0.1.0 发布时的内容：改完文档不要为了对齐去重发版本，下一个版本自然带上。
+- npm：`0.1.0`（用 token 发的）和 `0.1.1`（**纯 OIDC**，`_npmUser` 是 `GitHub Actions`，带 provenance）。
+- 仓库：<https://github.com/morning-start/magpie-agent-workbuddy>，public，topic `magpie-plugin`，Release `v0.1.0` / `v0.1.1`。
+- **Trusted Publisher 已配**：GitHub Actions / `morning-start/magpie-agent-workbuddy` / 工作流 `publish.yml` / 勾 Allow npm publish（dist-tag 没勾）。仓库里的 `NPM_TOKEN` secret **已删除**，publish.yml 现在恒走 OIDC。
+- 改信任要 2FA：CLI 的 `npm trust` 用普通 token 会被拒（`Granular access tokens that bypass two-factor authentication may not perform this action`），要网页登录会话或网页 UI + 安全密钥。**CLI 注入的点击不算真实用户激活**，WebAuthn 那一下必须真人点。
+- 验版本别只信本机 `npm view`：这台机器的 npm 走镜像/缓存，0.1.1 已上线时本地仍显示 0.1.0。用 registry 直查：`https://registry.npmjs.org/<包>/<版本>`（浏览器 `page.fetch` 或 `curl` 到 registry 的 JSON）。
+- 三种安装都核验过：npm 包（沙箱 `plugin add npm:magpie-agent-workbuddy` → 加载 → 开开关同步出 3 条）、`github:…`、`npm pack` 产物解包安装。
 
 ## 发布
 
@@ -91,7 +92,19 @@ $env:HOME='…\sandboxes\wb\home'; $env:MAGPIE_ADDR='127.0.0.1:3511'   # 以及 
 $env:MAGPIE_SUMMARY_ZH = '在 WorkBuddy 的模型菜单里用 magpie 的模型：把模型目录写进 ~/.workbuddy/models.json，实时刷新，关掉即还原'
 ```
 
-版本号只在 `package.json` 改，tag 用 `v<version>`；`.github/workflows/publish.yml` 会核对 tag、核对 `repository`、跑 `bun test`、发 npm。首版没有 trusted publisher，得先加 `NPM_TOKEN` secret 或本地手发一次。
+版本号只在 `package.json` 改，tag 用 `v<version>`；`.github/workflows/publish.yml` 会核对 tag、核对 `repository`、跑 `bun test`、再用 **OIDC** 发 npm（不需要任何 secret）。trusted publisher 已在网页上配好，改它的字段（仓库 / 工作流名 / 权限）就要重新过一次安全密钥。
+
+日常发版只有三步：
+
+```sh
+# 1. 改 package.json 的 version，补 CHANGELOG
+git commit -am "Release x.y.z" && git push
+# 2. tag 并推（网络不稳时重试几次，或加 -c http.version=HTTP/1.1）
+git tag vx.y.z && git push origin vx.y.z
+# 3. 对账（别信本机 npm view 的缓存，直接查 registry）
+```
+
+`npm view` 在本机可能滞后；以 `https://registry.npmjs.org/magpie-agent-workbuddy/<版本>` 的 JSON 为准，看 `dist-tags.latest`、`_npmUser`（应为 `GitHub Actions`）和 `dist.attestations`（应存在）。
 
 ## 不要做
 
